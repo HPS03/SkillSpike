@@ -1,0 +1,7 @@
+target/
+frontend/
+data/
+.git/
+.idea/
+.vscode/
+*.iml

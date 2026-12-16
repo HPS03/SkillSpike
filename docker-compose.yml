@@ -1,0 +1,80 @@
+# Usage:  cp .env.example .env   (then edit the secrets)
+#         docker compose up --build
+# App:    http://localhost:8081
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: skillspike
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Builds the image every sandboxed run uses (Java, C/C++, Python, Node.js), then exits.
+  sandbox:
+    build: ./sandbox
+    image: skillspike-sandbox:latest
+    command: ["true"]
+    restart: "no"
+
+  backend:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      sandbox:
+        condition: service_completed_successfully
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/skillspike?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&rewriteBatchedStatements=true&cachePrepStmts=true&useServerPrepStmts=true
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (32+ characters)}
+      COLLAB_INTERNAL_KEY: ${COLLAB_INTERNAL_KEY:?Set COLLAB_INTERNAL_KEY in .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081}
+      # Every run/submission executes in its own throw-away container with preset limits.
+      JUDGE_MODE: docker
+      JUDGE_WORK_DIR: /tmp/skillspike-judge
+      JUDGE_DOCKER_IMAGE: skillspike-sandbox:latest
+      JUDGE_MAX_CONCURRENT: ${JUDGE_MAX_CONCURRENT:-0}
+      JUDGE_DOCKER_RUNTIME: ${JUDGE_DOCKER_RUNTIME:-}
+    # The backend starts sandbox containers through the host's Docker engine. Access to the Docker
+    # socket is equivalent to root on the host, so the backend runs as root here; the user code
+    # itself always runs as an unprivileged user in a locked-down container.
+    user: "0:0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Same path inside and outside: sandbox containers mount sub-folders of it.
+      - /tmp/skillspike-judge:/tmp/skillspike-judge
+    mem_limit: 3g
+
+  collab:
+    build: ./collab
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: http://backend:8080
+      COLLAB_INTERNAL_KEY: ${COLLAB_INTERNAL_KEY}
+      MAX_PEERS_PER_ROOM: ${MAX_PEERS_PER_ROOM:-10}
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - collab
+    ports:
+      - "${APP_PORT:-8081}:80"
+
+volumes:
+  mysql-data:
