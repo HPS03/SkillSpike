@@ -1,7 +1,27 @@
 # SkillSpike
 
-A fast, LeetCode-style DSA practice platform: **Spring Boot 4 + MySQL + React**, with a
-sandboxed Java judge.
+SkillSpike is a **Spring Boot 4, MySQL and React** platform for practicing data structures and algorithms. Solve problems on your own or invite someone to code with you in a live room.
+
+[Quick start](#quick-start) · [Features](#features) · [How the judge works](#how-the-judge-works)
+
+![SkillSpike coding room with Pair With Target Sum on the left and a live Java editor and shared console on the right](docs/screenshots/coding-room.webp)
+
+<details>
+<summary>See the accepted Java run and language options</summary>
+
+### Test results
+
+Both example cases passed for **Pair With Target Sum**. The console shows a runtime of **39 ms** for this run.
+
+![Accepted Java run with two green test cases and a runtime of 39 ms](docs/screenshots/accepted-run.webp)
+
+### Language selection
+
+![Editor menu with Java, C++, C, Python 3 and JavaScript](docs/screenshots/languages.webp)
+
+</details>
+
+## Features
 
 - Browse and filter problems by difficulty and topic
 - Write code in **Java, C++, C, Python 3 or JavaScript** in the browser, **Run** on the examples (or your
